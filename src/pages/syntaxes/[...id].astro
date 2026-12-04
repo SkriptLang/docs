@@ -24,7 +24,10 @@ export async function getStaticPaths() {
         props: { rawSyntaxes: syntax.data as any, realId: syntax.id }
     }));
     const latestRelease = await getEntry('githubReleaseBodies', 'Skript/latest')!;
-    const latestSyntax = syntaxes.find(syntax => syntax.id === latestRelease.data.tag_name)!;
+    const latestSyntax = syntaxes.find(syntax => syntax.id === latestRelease.data.tag_name);
+    if (latestSyntax === undefined) {
+        throw Error("Missing required latest version syntax: " + latestRelease.data.tag_name);
+    }
     paths.push({
         params: { id: undefined },
         props: { rawSyntaxes: latestSyntax.data as any, realId: latestSyntax.id }
