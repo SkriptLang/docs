@@ -525,9 +525,9 @@ export interface VersionFilterData {
         if (a.classList.contains('docs-ref')) { // referencing another element
             event.preventDefault();
             const id = a.href.substring(a.href.lastIndexOf('?search=%23') + 11);
-            console.log(id);
             // show card dialog
-            showSyntaxDialog(id);
+            cardDialogFrame.replaceChildren(getSyntaxReferenceFragment(id));
+            cardDialog.showModal();
         } else if (a.classList.contains('heading-link')) { // copying a link to a syntax card
             event.preventDefault();
             navigator.clipboard.writeText(a.href).then(() => {
@@ -539,16 +539,71 @@ export interface VersionFilterData {
         }
     });
 
-    function showSyntaxDialog(syntaxId: string) {
+    function getSyntaxReferenceFragment(syntaxId: string) {
         const template = document.getElementById(`template-card-${syntaxId}`) as HTMLTemplateElement;
         const fragment = template.content.cloneNode(true) as DocumentFragment;
         // remove section ID
         fragment.firstElementChild!.id = '';
         // remove card heading ID
         fragment.firstElementChild!.firstElementChild!.firstElementChild!.id = '';
-        cardDialogFrame.replaceChildren(fragment);
-        cardDialog.showModal();
+        return fragment;
     }
+
+    // ---------------------
+    // Syntax Reference Hover
+    // ---------------------
+
+    const hoverCard = document.getElementById('syntaxes-hover-card')!;
+
+    hoverCard.addEventListener('mouseenter', () => {
+        hoverCard.classList.add('is-visible');
+    });
+    hoverCard.addEventListener('mouseleave', () => {
+        hoverCard.classList.remove('is-visible');
+    });
+
+    document.addEventListener('mouseover', event => {
+        const ref = event.target as Element;
+        if (!ref.classList.contains('docs-ref') || hoverCard.classList.contains('is-visible') || cardDialogFrame.contains(ref)) {
+            return;
+        }
+        // insert card content
+        const a = ref as HTMLAnchorElement;
+        const id = a.href.substring(a.href.lastIndexOf('?search=%23') + 11);
+        hoverCard.replaceChildren(getSyntaxReferenceFragment(id));
+        hoverCard.scrollTop = 0;
+
+        // compute card dimensions
+        const refRect = ref.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        const vh = document.documentElement.clientHeight;
+        const isLeft = (vw - refRect.left) >= refRect.right;
+        const isBelow = (vh - refRect.bottom) >= Math.min(refRect.top, hoverCard.offsetHeight);
+        hoverCard.style.maxWidth = `calc(${isLeft ? (vw - refRect.left) : refRect.right}px - var(--sl-sidebar-width))`;
+        hoverCard.style.maxHeight = isBelow ? `${vh - refRect.bottom}px` : `calc(${refRect.top}px - var(--sl-nav-height))`;
+        hoverCard.style.transformOrigin = `${isBelow ? 'top' : 'bottom'} ${isLeft ? 'left' : 'right'}`;
+
+        // compute card position
+        const cardWidth = hoverCard.offsetWidth;
+        const cardHeight = hoverCard.offsetHeight;
+        // position left or right of link
+        const left = Math.max(0, Math.min(isLeft ? refRect.left : (refRect.right - cardWidth), vw - cardWidth));
+        // position above or below link
+        const top = Math.max(0, Math.min(isBelow ? refRect.bottom : (refRect.top - cardHeight), vh - cardHeight));
+        // set final positions
+        hoverCard.style.left = `${left}px`;
+        hoverCard.style.top = `${top}px`;
+
+        // update visibility
+        hoverCard.classList.add('is-visible');
+    });
+    document.addEventListener('mouseout', event => {
+        const ref = event.target as Element;
+        if (!ref.classList.contains('docs-ref') || hoverCard.contains(ref)) {
+            return;
+        }
+        hoverCard.classList.remove('is-visible');
+    });
 
     // ---------------------
     // Initialize everything

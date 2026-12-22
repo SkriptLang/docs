@@ -130,10 +130,10 @@ const sidebarEntries = syntaxes.map(syntax => ({
         <span id="syntaxes-card-dialog-title">
             <Icon name="close" size='1.5rem'/>
         </span>
-        <div id="syntaxes-card-dialog-frame">
-
-        </div>
+        <div id="syntaxes-card-dialog-frame" />
     </dialog>
+
+    <div id="syntaxes-hover-card"/>
 
     <SyntaxDisplayManager />
 </StarlightPage>
@@ -224,5 +224,61 @@ const sidebarEntries = syntaxes.map(syntax => ({
     }
     html:has(#syntaxes-card-dialog:open) {
         overflow: hidden;
+    }
+    #syntaxes-hover-card {
+        position: fixed;
+        padding: 0;
+        margin: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--sl-color-gray-5) var(--sl-color-black);
+        scrollbar-width: thin;
+        z-index: 100;
+
+        box-shadow:
+            0 28px 70px rgba(0, 0, 0, 0.55),
+            0 10px 22px rgba(0, 0, 0, 0.35),
+            0 2px 6px rgba(0, 0, 0, 0.28);
+        border-radius: 0.5rem;
+        display: block;
+
+        transform: scale(0.75);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            transform 140ms ease-in,
+            opacity 140ms ease,
+            visibility 0s linear 140ms;
+    }
+    @media (min-width: 72rem) { /* only enable when desktop view is enabled (starlight uses 72rem) */
+        @keyframes syntaxesHoverCardScaleIn {
+            from {
+                transform: scale(0.65);
+            }
+            to {
+                transform: scale(0.9);
+            }
+        }
+        @keyframes syntaxesHoverCardFadeIn {
+            from {
+                opacity: 0;
+                visibility: hidden;
+            }
+            to {
+                opacity: 1;
+                visibility: visible;
+            }
+        }
+        #syntaxes-hover-card.is-visible {
+            transform: scale(0.90);
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transition: none;
+            animation:
+                syntaxesHoverCardScaleIn 140ms ease-out 300ms backwards,
+                syntaxesHoverCardFadeIn 140ms ease 300ms backwards;
+        }
     }
 </style>
