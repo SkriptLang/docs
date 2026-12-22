@@ -1,15 +1,23 @@
 ---
-import {getCollection} from "astro:content";
-
 interface VersionGroup {
     major: string;
     versions: string[];
 }
 
+const rawVersions: string[] = [];
+for (const path of ['com/github/SkriptLang/Skript', 'org/skriptlang/skript']) {
+    rawVersions.push(...(await fetch(`https://repo.skriptlang.org/api/maven/versions/releases/${path}`).then(response => {
+        if (!response.ok) {
+            throw new Error("Failed to fetch versions... aborting");
+        }
+        return response.json();
+    }) as any)['versions'] as string[]);
+}
+
 const versionPattern = /.*?(\d+\.\d+(?:\.\d+)?).*/i;
-const allVersions: string[] = (await getCollection("skriptReleasesJson"))
-    .flatMap((entry: any) => {
-        const matches = versionPattern.exec(entry.data.tag_name);
+const allVersions: string[] = rawVersions
+    .flatMap(version => {
+        const matches = versionPattern.exec(version);
         return matches ? [matches[1]] : [];
     });
 const uniqueVersions = [...new Set(allVersions)];

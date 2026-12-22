@@ -46,7 +46,8 @@ async function insertRendered(object: any, renderMarkdown: any) {
     }
 }
 
-const skriptReleases = await fetch('https://api.github.com/repos/SkriptLang/Skript/releases?per_page=100', {
+// we won't have 10 prereleases
+const skriptReleases = await fetch('https://api.github.com/repos/SkriptLang/Skript/releases?per_page=10', {
         headers: {
             'Accept': 'application/vnd.github+json',
             'X-GitHub-Api-Version': '2022-11-28',
