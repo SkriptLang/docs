@@ -567,6 +567,12 @@ export interface VersionFilterData {
         if (!ref.classList.contains('docs-ref') || hoverCard.classList.contains('is-visible') || cardDialogFrame.contains(ref)) {
             return;
         }
+        // reset card state (ensure card measurements below are accurate)
+        hoverCard.style.maxWidth = '';
+        hoverCard.style.maxHeight = '';
+        hoverCard.style.left = '0px';
+        hoverCard.style.top = '0px';
+
         // insert card content
         const a = ref as HTMLAnchorElement;
         const id = a.href.substring(a.href.lastIndexOf('?search=%23') + 11);
@@ -577,7 +583,10 @@ export interface VersionFilterData {
         const refRect = ref.getBoundingClientRect();
         const vw = document.documentElement.clientWidth;
         const vh = document.documentElement.clientHeight;
-        const isLeft = (vw - refRect.left) >= refRect.right;
+        // note: we assume sidebars are always present. as a result, calculation below could be wrong sometimes, but it doesn't really matter.
+        // prefer left alignment if card fits, even if shorter
+        const isLeft = (vw - refRect.left) >= Math.min(refRect.right, hoverCard.offsetWidth);
+        // prefer bottom alignment if card fits, even if shorter
         const isBelow = (vh - refRect.bottom) >= Math.min(refRect.top, hoverCard.offsetHeight);
         hoverCard.style.maxWidth = `calc(${isLeft ? (vw - refRect.left) : refRect.right}px - var(--sl-sidebar-width))`;
         hoverCard.style.maxHeight = isBelow ? `${vh - refRect.bottom}px` : `calc(${refRect.top}px - var(--sl-nav-height))`;
