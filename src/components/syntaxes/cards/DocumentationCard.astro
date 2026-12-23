@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { documentation, defaultProps, ...rest }: Props = Astro.props;
-const { currentVersion, hide = false, showGitHubLink = true, showSyntaxesLink = false }: DocumentableCardProps = defaultProps;
+const { currentVersion, showGitHubLink = true, showSyntaxesLink = false }: DocumentableCardProps = defaultProps;
 const isNew = documentation.since && documentation.since.join().includes(currentVersion);
 
 const { Content } = await render(documentation as any);
@@ -30,7 +30,6 @@ const { Content } = await render(documentation as any);
          data-syntax-since={documentation.since}
          data-syntax-keywords={documentation.keywords.length == 0 ? undefined : documentation.keywords.map(keyword => keyword.toLowerCase())}
          data-syntax-addon={documentation.origin.name}
-         style={hide ? "display: none;" : ""}
          {...rest}
 >
     <div class="left">
