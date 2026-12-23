@@ -1,3 +1,5 @@
+import {getPlural} from "../../utils/utils.ts";
+
 export enum DocumentableType {
     // syntax
     Structure = "structure",
@@ -97,7 +99,7 @@ export interface Documentation extends Documentable {
     since: string[],
     requirements: string[],
     keywords: string[],
-    deprecated: string[],
+    deprecated: boolean,
 }
 
 export interface Origin {
@@ -294,6 +296,21 @@ export const ExperimentLifeCycleMeta: Record<ExperimentLifeCycle, { label: strin
 /*
  * Additional functions
  */
+
+export function processSyntaxJson(rawSyntaxes: any): Documentation[] {
+    return Object.values(DocumentableType)
+        .flatMap((type) => {
+            const key = getPlural(type.toLowerCase().replaceAll("_", ""));
+            const rawEntries = rawSyntaxes[key];
+            if (rawEntries) {
+                return [...Object.values(rawEntries)].map((entry) => {
+                    (entry as any).type = type;
+                    return entry as Documentation;
+                });
+            }
+            return [];
+        });
+}
 
 export function asReferenceLink(id: string): string {
     const params = new URLSearchParams();

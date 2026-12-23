@@ -69,19 +69,18 @@ const duplicatesMap = new Set([...entries.map(entry => entry.label)
 
     const sidebarList = document.getElementById('syntax-sidebar-list')!;
     const mobileSidebarList = document.getElementById('syntax-sidebar-list-mobile')!;
-    for (const child of [...sidebarList.children, ...mobileSidebarList.children]) {
-        let syntaxId = child.id.substring("sidebar-".length);
-        if (syntaxId.endsWith('-mobile')) {
-            syntaxId = syntaxId.substring(0, syntaxId.length - 7);
-        }
-        child.addEventListener('click', (event) => {
-            event.preventDefault();
-
-            // Dispatch event that SDM will listen to
-            window.dispatchEvent(new CustomEvent('sidebar-item-click', {
-                detail: { syntaxId: syntaxId, element: event.currentTarget }
-            }));
-            (document.getElementById("starlight__mobile-toc") as HTMLDetailsElement).open = false;
+    for (const list of [sidebarList, mobileSidebarList]) {
+        list.addEventListener('click', event => {
+            if (event.target instanceof HTMLLIElement) {
+                let syntaxId = event.target.id.substring("sidebar-".length);
+                if (syntaxId.endsWith('-mobile')) {
+                    syntaxId = syntaxId.substring(0, syntaxId.length - 7);
+                }
+                window.dispatchEvent(new CustomEvent('sidebar-item-click', {
+                    detail: { syntaxId: syntaxId, element: event.currentTarget }
+                }));
+                (document.getElementById("starlight__mobile-toc") as HTMLDetailsElement).open = false;
+            }
         })
     }
 

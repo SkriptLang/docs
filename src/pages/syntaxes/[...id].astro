@@ -3,7 +3,12 @@ import {getCollection, getEntry} from "astro:content";
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Icon } from '@astrojs/starlight/components'
 import SyntaxDisplayManager from "../../components/syntaxes/SyntaxDisplayManager.astro";
-import {DocumentableType, type Documentation, type Type} from "../../components/syntaxes/documentation";
+import {
+    DocumentableType,
+    type Documentation,
+    processSyntaxJson,
+    type Type
+} from "../../components/syntaxes/documentation";
 import DocumentableCard from "../../components/syntaxes/cards/DocumentableCard.astro";
 import {getPlural} from "../../utils/utils.ts";
 import type {GetStaticPathsResult} from "astro";
@@ -47,24 +52,7 @@ const { rawSyntaxes, realId }: Props = Astro.props;
  * Syntax Processing
  */
 
-function processRawEntries(entries: any, type: DocumentableType) : Documentation[] {
-    return [...Object.values(entries)].map((entry) => {
-        (entry as any).type = type;
-        return entry as Documentation;
-    });
-}
 
-function processSyntaxJson(rawSyntaxes: any): Documentation[] {
-    return Object.values(DocumentableType)
-        .flatMap((type) => {
-            const key = getPlural(type.toLowerCase().replaceAll("_", ""));
-            const rawEntries = rawSyntaxes[key];
-            if (rawEntries) {
-                return processRawEntries(rawEntries, (type as DocumentableType));
-            }
-            return [];
-        });
-}
 
 let addons: string[];
 let addonSyntaxes: Documentation[][];

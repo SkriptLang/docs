@@ -1,0 +1,135 @@
+---
+import DocumentationCard from "./cards/DocumentationCard.astro";
+import type {DocumentableCardProps} from "./cards/DocumentableCard.astro";
+import {DocumentableType, type Documentation} from "./documentation.ts";
+
+const genericCardProps: DocumentableCardProps = {
+    allSyntaxes: [],
+    currentVersion: "0"
+}
+const genericDocumentation: Documentation = {
+    deprecated: false,
+    description: "Unknown",
+    examples: [],
+    id: "GenericDocumentation",
+    keywords: [],
+    name: "Unknown",
+    origin: {
+        name: "Unknown"
+    },
+    requirements: [],
+    since: [],
+    type: DocumentableType.Type,
+};
+---
+
+<div>
+    <label id="syntax-file-upload-label">
+        Load Addon
+        <input type="file" id="syntax-file-upload" accept=".json"/>
+    </label>
+    <div>
+        <template id=`upload-template-generic`>
+            <DocumentationCard defaultProps={genericCardProps} documentation={genericDocumentation}/>
+        </template>
+    </div>
+</div>
+
+<style>
+    #syntax-file-upload {
+        display: none;
+    }
+    #syntax-file-upload-label {
+        margin-top: 0.25rem;
+        padding: 0.25rem 0.5rem;
+        background-color: var(--sl-color-black);
+        border: 1px solid var(--sl-color-gray-5);
+        border-radius: 0.25rem;
+        cursor: pointer;
+        color: var(--sl-color-text);
+        transition: background-color 0.2s;
+        display: block;
+        text-align: center;
+    }
+    #syntax-file-upload-label:hover {
+        background-color: var(--sl-color-gray-5);
+    }
+</style>
+
+<script>
+    import type { Documentation } from "./documentation";
+    import {DocumentableSubTypeMeta, DocumentableTypeMeta, processSyntaxJson} from "./documentation.ts";
+
+    const inputElement = document.getElementById('syntax-file-upload') as HTMLInputElement;
+    inputElement.addEventListener('change', async () => {
+        // parse input file
+        const file = inputElement.files?.[0];
+        if (!file) {
+            return;
+        }
+        let parsedData: any;
+        try {
+            parsedData = JSON.parse(await file.text());
+        } catch (error) {
+            // TODO error dialog?
+        }
+
+        // register addon
+        const addonName = parsedData['source']['name'];
+        const lastAddonInput = inputElement.parentNode!.parentNode!.previousSibling!;
+        const newAddonNode = lastAddonInput.cloneNode(true) as HTMLSpanElement;
+        newAddonNode.firstChild!.lastChild!.nodeValue = addonName;
+        const newAddonNodeInput = newAddonNode.firstChild!.firstChild as HTMLInputElement;
+        newAddonNodeInput.name = addonName;
+        newAddonNodeInput.dataset.filterKey = addonName;
+        lastAddonInput.after(newAddonNode);
+
+        // register syntax
+        // probably not worth sorting within all existing syntax
+        const documentations = processSyntaxJson(parsedData)
+            .toSorted((x, y) => x.name.localeCompare(y.name));
+        for (const documentation of documentations) {
+            loadDocumentable(documentation);
+        }
+        // force rerender
+        (window as any).__syntaxDisplayManager.fullRender();
+
+        console.log('Loaded addon: ' + addonName);
+    });
+
+    function loadDocumentable(documentation: Documentation) {
+        // create correct template
+        const template = document.getElementById('upload-template-generic')!.cloneNode(true) as HTMLTemplateElement;
+        const cardSection = template.content.firstElementChild! as HTMLElement;
+
+        // fill in universal information
+
+        // card dataset
+        cardSection.dataset.syntaxType = documentation.type;
+        if (documentation.subType) {
+            cardSection.dataset.syntaxSubType = documentation.subType;
+        }
+        cardSection.dataset.syntaxId = documentation.id;
+        cardSection.dataset.syntaxName = documentation.name;
+        cardSection.dataset.syntaxSince = documentation.since.toString();
+        if (documentation.keywords) {
+            cardSection.dataset.syntaxKeywords = documentation.keywords.map(keyword => keyword.toLowerCase()).toString();
+        }
+        cardSection.dataset.syntaxAddon = documentation.origin.name;
+
+        // card heading
+        template.id = `template-card-${documentation.id}`;
+        cardSection.id = `card-${documentation.id}`;
+        const cardHeading = cardSection.firstElementChild!.firstElementChild!;
+        cardHeading.id = documentation.id;
+        cardHeading.firstElementChild!.textContent = documentation.name;
+        cardHeading.children.item(1)!.textContent =
+            documentation.subType ? DocumentableSubTypeMeta[documentation.subType].label : DocumentableTypeMeta[documentation.type].label;
+        cardHeading.children.item(2)!.textContent = documentation.origin.name;
+
+        cardSection.children.item(2)!.textContent = documentation.description;
+
+        // register template
+        (window as any).__syntaxDisplayManager.registerSyntax(template);
+    }
+</script>

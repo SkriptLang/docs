@@ -1,4 +1,5 @@
 ---
+import SyntaxUpload from "../SyntaxUpload.astro";
 const addons = [
     "Skript",
     ...Astro.locals.syntaxesData.addons,
@@ -44,13 +45,15 @@ const addons = [
 
         // setup button functionality, initialize states
         const fieldset = document.getElementById('addon-filter-fieldset')!;
+        fieldset.addEventListener('change', (event) => {
+            if (event.target instanceof HTMLInputElement) {
+                handleAddonFilterChange(event.target);
+            }
+        });
         fieldset.querySelectorAll<HTMLInputElement>('input').forEach((element) => {
-            if (expectedAddons.has(element.dataset.filterKey!)) {
+            if (element.dataset.filterKey && expectedAddons.has(element.dataset.filterKey)) {
                 element.checked = true;
             }
-            element.addEventListener('change', () => {
-                handleAddonFilterChange(element);
-            });
         });
 
         if (expectedAddons.size > 0) {
@@ -65,17 +68,17 @@ const addons = [
     <legend>Addons</legend>
     {addons.map(addon => (
         <span>
-            <label for={`addon-filter-${addon}`}>
+            <label>
                 <input
                        type="checkbox"
                        name={addon}
-                       id={`addon-filter-${addon}`}
                        data-filter-key={addon}
                 />
                 {addon}
             </label>
         </span>
     ))}
+    <SyntaxUpload />
 </fieldset>
 
 <style>

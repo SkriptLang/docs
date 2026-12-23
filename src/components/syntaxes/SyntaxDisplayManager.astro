@@ -30,6 +30,7 @@ export interface VersionFilterData {
     import type { VirtualItem, VersionFilterData } from "./SyntaxDisplayManager.astro";
     import {parseVersionInString, compareVersions} from "../../utils/utils.ts";
     import {type DocumentableType, type DocumentableSubType, includesSubType} from "./documentation.ts";
+    import type {ListItem} from "mdast";
 
     // obtain container references
     const wrapper = document.getElementById('syntaxes-wrapper')!;
@@ -37,10 +38,16 @@ export interface VersionFilterData {
     const templates = document.getElementById('syntaxes-templates')!;
 
     // map all syntaxes into VirtualItems
-    const allItems: VirtualItem[] = Array.from(templates.children).map((ele, index) => {
-        const templateElement = (ele as HTMLTemplateElement).content.firstChild as HTMLElement;
+    const allItems: VirtualItem[] = Array.from(templates.children).map((template, index) => {
+        const item = createVirtualItem(template as HTMLTemplateElement);
+        item.originalIndex = index;
+        return item;
+    });
 
-        // get info + measure height
+    function createVirtualItem(template: HTMLTemplateElement): VirtualItem {
+        const templateElement = template.content.firstChild as HTMLElement;
+
+        // get info
         const syntaxType = templateElement.dataset.syntaxType as DocumentableType;
         const syntaxSubType = templateElement.dataset.syntaxSubType as DocumentableSubType | undefined;
         const syntaxId = templateElement.dataset.syntaxId!;
@@ -54,9 +61,10 @@ export interface VersionFilterData {
             syntaxSubType,
             syntaxId,
             sidebarElement,
-            originalIndex: index
+            originalIndex: -1,
         };
-    });
+    }
+
     {
         // TODO wtf fix this somehow
         const firstCodeBlock = allItems[0].templateElement.querySelector('.expressive-code')!;
@@ -636,6 +644,26 @@ export interface VersionFilterData {
     // Expose API for other components
     (window as any).__syntaxDisplayManager = {
         allItems,
+        registerSyntax: (template: HTMLTemplateElement) => {
+            const item = createVirtualItem(template);
+            item.originalIndex = allItems.length;
+            allItems.push(item);
+            templates.appendChild(template);
+            // register in sidebar
+            const sidebar = document.getElementById('syntax-sidebar-list')!;
+            const li = sidebar.firstElementChild!.cloneNode(true) as HTMLLIElement;
+            li.id = `sidebar-${item.syntaxId}`;
+            li.textContent = item.syntaxName;
+            sidebar.appendChild(li);
+            const mobileSidebar = document.getElementById('syntax-sidebar-list-mobile')!;
+            const mobileLi = li.cloneNode(true) as HTMLLIElement;
+            mobileLi.id += '-mobile';
+            mobileSidebar.appendChild(mobileLi);
+            item.sidebarElement = li;
+        },
+        fullRender: () => {
+            fullRender();
+        },
         updateAddonFilter: (addons: Set<string>) => {
             addonFilter = addons;
             fullRender();
